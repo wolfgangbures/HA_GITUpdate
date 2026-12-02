@@ -17,7 +17,7 @@ Git-Update is a Home Assistant add-on that keeps a local working copy of any Git
 - `repository.json` – metadata describing this add-on repository for Home Assistant
 - `git-update/` – the add-on itself (Dockerfile, config, docs, root filesystem)
   - `config.json` – options schema and default values exposed to Home Assistant
-  - `build.yaml` – multi-architecture build definition
+  - `Dockerfile` – multi-architecture container build definition
   - `rootfs/` – files copied into the add-on container (service scripts + Python app)
 
 ## Quick Start

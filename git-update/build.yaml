@@ -1,5 +1,0 @@
-build_from:
-  amd64: library/alpine:3.20
-  aarch64: library/alpine:3.20
-args:
-  PYTHON_VERSION: "3.12"
