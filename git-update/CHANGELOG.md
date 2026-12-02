@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.7.7
+
+- Replace the deprecated Home Assistant config mount while preserving its `/config` path and write access.
+- Drop deprecated 32-bit `armv7`, `armhf`, and `i386` architectures.
+- Remove deprecated build configuration and select the Alpine base image directly in the Dockerfile.
+
 ## v0.7.7-beta
 
 - Remove deprecated build configuration and select the Alpine base image directly in the Dockerfile.
