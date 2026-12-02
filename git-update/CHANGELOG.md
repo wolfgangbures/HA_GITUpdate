@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.7.6-beta
+
+- Replace the deprecated Home Assistant config mount while preserving its `/config` path and write access.
+- Drop deprecated 32-bit `armv7`, `armhf`, and `i386` architectures.
+
 ## v0.7.5
 
 - Fix error events firing to wrong HA endpoint; deployment and validation failures now correctly fire `{event_name}.error` instead of `{event_name}`.

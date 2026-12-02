@@ -3,6 +3,6 @@
   "url": "https://github.com/wolfgangbures/HA_GITUpdate",
   "maintainer": "Wolfgang Bures",
   "source": "https://github.com/wolfgangbures/HA_GITUpdate",
-  "arch": ["amd64", "aarch64", "armv7", "armhf", "i386"],
+  "arch": ["amd64", "aarch64"],
   "homeassistant": "2024.12.0"
 }

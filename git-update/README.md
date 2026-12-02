@@ -2,6 +2,11 @@
 
 Git Update keeps a local clone of a Git repository inside Home Assistant and surfaces file change notifications.
 
+The add-on supports 64-bit `amd64` and `aarch64` systems. The deprecated
+32-bit `i386`, `armhf`, and `armv7` architectures are no longer supported.
+The Home Assistant configuration directory remains mounted read-write at
+`/config`, including for existing `target_path` settings.
+
 ## Configuration
 | Option | Description |
 | ------ | ----------- |
