@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.0
+
+- Promote the tested forced full-refresh behavior from beta to stable.
+- Update Home Assistant installation guidance for Apps and distinguish the Marketplace from app distribution.
+- Document using `/full-sync` to immediately deploy Agent base-code updates.
+
 ## v0.7.8-beta
 
 - Make full-sync fetch the latest configured Git ref before redeploying every tracked file.
