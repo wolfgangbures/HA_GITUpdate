@@ -198,6 +198,11 @@ class GitRepoManager:
             changes = self._collect_changes(repo, before, after)
         return GitSyncResult(before, after, branch, changes, initial)
 
+    def tracked_files(self) -> list[str]:
+        repo = self.ensure_repo()
+        tree = repo.git.ls_tree("-r", "HEAD", "--name-only")
+        return [line.strip() for line in tree.splitlines() if line.strip()]
+
     def _collect_changes(
         self, repo: git.Repo, before: str | None, after: str | None
     ) -> list[FileChange]:

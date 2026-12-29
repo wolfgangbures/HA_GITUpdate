@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.7.8-beta
+
+- Make full-sync fetch the latest configured Git ref before redeploying every tracked file.
+- Validate the Home Assistant configuration and emit a change event after a forced refresh.
+- Limit full-sync deployment to Git-tracked files, excluding repository metadata.
+
 ## v0.7.7
 
 - Replace the deprecated Home Assistant config mount while preserving its `/config` path and write access.

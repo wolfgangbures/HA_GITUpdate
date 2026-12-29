@@ -28,15 +28,10 @@ class FileDeployer:
         for change in changes:
             self._apply_change(change)
 
-    def full_sync(self) -> None:
-        """Copy/update all files from the repo to the target config directory, without deleting extras."""
-        for repo_file in self._repo_dir.rglob("*"):
-            if repo_file.is_file():
-                rel_path = repo_file.relative_to(self._repo_dir)
-                target_path = (self._target_base / rel_path).resolve()
-                self._guard_repo_path(repo_file)
-                self._guard_path(target_path)
-                self._copy_file(repo_file, target_path)
+    def full_sync(self, tracked_files: Iterable[str]) -> None:
+        """Copy/update tracked repository files to the target, without deleting extras."""
+        for path in tracked_files:
+            self._apply_change(FileChange(path=path, change_type="modified"))
 
     def _apply_change(self, change: FileChange) -> None:
         repo_path = (self._repo_dir / change.path).resolve()
