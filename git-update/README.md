@@ -97,12 +97,13 @@ Payload:
 | `GET` | `/health` | Liveness probe. |
 | `GET` | `/status` | Returns last sync metadata and outstanding errors. |
 | `POST` | `/sync` | Immediately triggers a sync (body optional `{ "reason": "manual" }`). |
+| `POST` | `/full-sync` | Fetches the configured Git ref, deploys all tracked files, validates the Home Assistant config, and emits a change event. |
 | `GET` | `/config` | Shows the effective runtime configuration minus secrets. |
 
 ## Full-Sync Feature
 
 ### What is Full-Sync?
-The full-sync operation ensures that every file present in your configured Git repository is copied or updated in your Home Assistant config directory, regardless of modification times or hashes. It does NOT delete any extra files that may exist in your config directory.
+The full-sync operation fetches the configured Git ref, then ensures that every tracked file in the refreshed repository is copied or updated in your Home Assistant config directory, regardless of modification times or hashes. It validates the Home Assistant configuration and emits a change event so affected domains can reload. It does NOT delete extra files that may exist in your config directory.
 
 ### How to Trigger a Full-Sync
 - **API**: Send a POST request to `/full-sync` on the add-on's HTTP API (default port 7999).

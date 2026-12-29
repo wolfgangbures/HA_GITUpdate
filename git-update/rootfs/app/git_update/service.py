@@ -9,7 +9,7 @@ from typing import Any
 from .config import Options, load_options
 from .deployer import DeploymentError, FileDeployer
 from .git_client import GitRepoManager
-from .models import StatusResponse, SyncMetadata
+from .models import FileChange, StatusResponse, SyncMetadata
 from .notifier import Notifier
 from .secrets import redact
 
@@ -19,16 +19,8 @@ _LOGGER = logging.getLogger(__name__)
 class GitUpdateService:
     async def trigger_full_sync(self, reason: str) -> None:
         async with self._sync_lock:
-            self.status.pending_reason = reason
-            try:
-                await asyncio.to_thread(self.deployer.full_sync)
-                self.status.healthy = True
-                self.status.error = None
-            except DeploymentError as exc:
-                self.status.healthy = False
-                self.status.error = redact(str(exc))
-            finally:
-                self.status.pending_reason = None
+            await self._execute_sync(reason, force_refresh=True)
+
     def __init__(self, options: Options | None = None) -> None:
         self.options = options or load_options()
         self.repo = GitRepoManager(self.options)
@@ -65,7 +57,7 @@ class GitUpdateService:
         async with self._sync_lock:
             await self._execute_sync(reason)
 
-    async def _execute_sync(self, reason: str) -> None:
+    async def _execute_sync(self, reason: str, force_refresh: bool = False) -> None:
         self.status = StatusResponse(
             healthy=self.status.healthy,
             last_sync=self.status.last_sync,
@@ -83,9 +75,27 @@ class GitUpdateService:
                 reason=reason,
                 initial_sync=result.initial,
             )
-            if result.changes:
+            notification_changes = result.changes
+            full_refresh_file_count = 0
+            if result.changes or force_refresh:
                 try:
-                    await asyncio.to_thread(self.deployer.deploy, result.changes)
+                    if force_refresh:
+                        if result.changes:
+                            await asyncio.to_thread(self.deployer.deploy, result.changes)
+                        tracked_files = await asyncio.to_thread(self.repo.tracked_files)
+                        full_refresh_file_count = len(tracked_files)
+                        await asyncio.to_thread(self.deployer.full_sync, tracked_files)
+                        changed_paths = {change.path for change in result.changes}
+                        notification_changes = [
+                            *result.changes,
+                            *(
+                                FileChange(path=path, change_type="modified")
+                                for path in tracked_files
+                                if path not in changed_paths
+                            ),
+                        ]
+                    else:
+                        await asyncio.to_thread(self.deployer.deploy, result.changes)
                 except DeploymentError as exc:
                     _LOGGER.error("Deployment failed: %s", redact(str(exc)))
                     await self.notifier.notify_error(
@@ -102,7 +112,7 @@ class GitUpdateService:
                     )
                     return
 
-                # Validate Home Assistant configuration and wait for the outcome
+                # Forced refreshes need validation even when the Git commit is unchanged.
                 is_valid, validation_error = await self.notifier._ha.check_config()
                 if is_valid is False:
                     error_msg = "Home Assistant configuration invalid"
@@ -130,18 +140,25 @@ class GitUpdateService:
 
             self.status = StatusResponse(healthy=True, last_sync=metadata, pending_reason=None, error=None)
             
-            if result.changes:
+            if force_refresh:
+                _LOGGER.info(
+                    "Full refresh completed: %d tracked file(s) deployed on branch %s @ %s",
+                    full_refresh_file_count,
+                    result.branch,
+                    result.after[:7] if result.after else "unknown",
+                )
+            elif result.changes:
                 _LOGGER.info("Sync completed: %d file(s) changed on branch %s @ %s", 
                             len(result.changes), result.branch, result.after[:7] if result.after else "unknown")
             else:
                 _LOGGER.debug("Sync completed: no changes detected on branch %s @ %s",
                              result.branch, result.after[:7] if result.after else "unknown")
             
-            should_notify = bool(result.changes) or (
+            should_notify = force_refresh or bool(result.changes) or (
                 self.options.notify_on_startup and reason == "startup"
             )
             if should_notify:
-                await self.notifier.notify(result.changes, result.branch, result.after, reason)
+                await self.notifier.notify(notification_changes, result.branch, result.after, reason)
         except Exception as exc:  # noqa: BLE001
             redacted = redact(str(exc))
             _LOGGER.error("Sync failed: %s", redacted)
