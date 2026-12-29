@@ -46,29 +46,5 @@ The built-in [Home Assistant Marketplace](https://www.home-assistant.io/integrat
 
 See `git-update/README.md` for the full option schema with MQTT credentials, SSL verification, and log level controls.
 
-## Development
-1. Clone the repo and enter the workspace.
-2. Install development dependencies (Python 3.12 recommended):
-   ```bash
-   pip install -r git-update/rootfs/app/requirements.txt
-   ```
-3. Copy `dev/options.json` (to be created) into `/data/options.json` when running locally or export `ADDON_DEV_OPTIONS` pointing to a JSON file. The Python service automatically falls back to `./dev/options.json` for local runs. You can override the default `/data` directories by setting `GIT_UPDATE_STATE_DIR` and `GIT_UPDATE_REPO_DIR` to any writable path on your workstation.
-4. Run the service locally:
-   ```bash
-   uvicorn git_update.api:create_app --reload --port 7999
-   ```
-   Start `python git-update/rootfs/app/main.py` in another terminal to simulate the scheduled sync loop.
-
-## GitHub Repository
-Once you are ready to publish:
-1. Initialize Git: `git init && git add . && git commit -m "Initial scaffold"`.
-2. Create (or reuse) the `HA_GITUpdate` repository on GitHub.
-3. Link remotes and push:
-   ```bash
-   git branch -M main
-   git remote add origin https://github.com/wolfgangbures/HA_GITUpdate.git
-   git push -u origin main
-   ```
-
 ## License
 Project license to be determined. Update `LICENSE` if you adopt Apache-2.0, MIT, or another license.
