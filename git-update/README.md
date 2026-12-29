@@ -1,8 +1,8 @@
-# Git Update Add-on
+# Git Update Home Assistant App
 
-Git Update keeps a local clone of a Git repository inside Home Assistant and surfaces file change notifications.
+Git Update (formerly a Home Assistant add-on) keeps a local clone of a Git repository inside Home Assistant and surfaces file change notifications.
 
-The add-on supports 64-bit `amd64` and `aarch64` systems. The deprecated
+The app supports 64-bit `amd64` and `aarch64` systems. The deprecated
 32-bit `i386`, `armhf`, and `armv7` architectures are no longer supported.
 The Home Assistant configuration directory remains mounted read-write at
 `/config`, including for existing `target_path` settings.
@@ -13,7 +13,7 @@ The Home Assistant configuration directory remains mounted read-write at
 | `repo_url` *(required)* | HTTPS or SSH URL of the repository to follow. |
 | `branch` | Branch or ref to check out. Defaults to `main`. |
 | `access_token` | Token injected into HTTPS URLs for private repositories. Create a read-only PAT (e.g., GitHub > Settings > Developer settings > Personal access tokens > classic) with `repo` scope and paste it here. Leave blank for anonymous access. |
-| `ha_access_token` | Optional long-lived Home Assistant token when Supervisor token is unavailable. Generate it via your HA profile (Profile > Security > Long-Lived Access Tokens) and copy the full value into the add-on options. |
+| `ha_access_token` | Optional long-lived Home Assistant token when Supervisor token is unavailable. Generate it via your HA profile (Profile > Security > Long-Lived Access Tokens) and copy the full value into the app options. |
 | `ha_base_url` | Base URL used when emitting events with `ha_access_token` (e.g. `http://homeassistant:8123`). |
 | `ha_verify_ssl` | Whether to verify TLS certificates when using `ha_base_url`. |
 | `target_path` | Root directory where changed files are copied (defaults to `/config`). |
@@ -30,7 +30,7 @@ The Home Assistant configuration directory remains mounted read-write at
 | `mqtt_qos`, `mqtt_retain` | Delivery controls for MQTT messages. |
 | `http_api_port` | Exposes the management REST API. Disable (set to `0`) to turn off the listener. |
 
-> Ensure the add-on manifest includes both `homeassistant_api: true` **and** `supervisor_api: true` so the Supervisor injects `SUPERVISOR_TOKEN` and allows `/core/check`. If your environment does not provide that token, set `ha_access_token` to a long-lived access token created in your Home Assistant user profile.
+> Ensure the app manifest includes both `homeassistant_api: true` **and** `supervisor_api: true` so the Supervisor injects `SUPERVISOR_TOKEN` and allows `/core/check`. If your environment does not provide that token, set `ha_access_token` to a long-lived access token created in your Home Assistant user profile.
 
 ### Obtaining Tokens
 1. **Git provider `access_token`**: Use your Git host's personal-access-token flow (for GitHub, visit *Settings > Developer settings > Personal access tokens > classic/new fine-grained*, select read-only scopes such as `repo:status`/`contents`, and copy the generated token into the add-on config). This PAT must remain secret and can be regenerated at any time if revoked.
@@ -100,20 +100,34 @@ Payload:
 | `POST` | `/full-sync` | Fetches the configured Git ref, deploys all tracked files, validates the Home Assistant config, and emits a change event. |
 | `GET` | `/config` | Shows the effective runtime configuration minus secrets. |
 
+The HTTP API has no authentication. Keep its port reachable only from trusted systems on your Home Assistant network; do not expose it directly to the internet.
+
 ## Full-Sync Feature
 
 ### What is Full-Sync?
-The full-sync operation fetches the configured Git ref, then ensures that every tracked file in the refreshed repository is copied or updated in your Home Assistant config directory, regardless of modification times or hashes. It validates the Home Assistant configuration and emits a change event so affected domains can reload. It does NOT delete extra files that may exist in your config directory.
+The full-sync operation fetches the latest configured Git ref, then copies or updates every Git-tracked file into your Home Assistant config directory, regardless of modification times, hashes, or whether the commit changed. It validates the Home Assistant configuration and emits a change event so affected domains can reload. It does NOT delete extra files that may exist in your config directory.
 
 ### How to Trigger a Full-Sync
-- **API**: Send a POST request to `/full-sync` on the add-on's HTTP API (default port 7999).
-  - Example: `curl -X POST http://localhost:7999/full-sync -d '{"reason":"manual"}'`
-- **Add-on Panel**: (Planned) Use the "Full Sync" button in the add-on config panel to trigger this operation from the UI.
+- **API**: Send a POST request to `/full-sync` on the app's HTTP API (default port 7999).
+  - Example: `curl -X POST http://localhost:7999/full-sync -H "Content-Type: application/json" -d '{"reason":"manual"}'`
+- **App Panel**: (Planned) Use the "Full Sync" button in the app config panel to trigger this operation from the UI.
 
 ### When to Use
 - After disaster recovery or restoring from backup
 - If you suspect some files from the repo are missing or outdated in your config
 - To force a refresh of all repo files into your Home Assistant config directory
+
+### Forcing Agent Base-Code Updates
+
+When an Agent changes and commits its base code to the Git repository configured in `repo_url`, a normal scheduled sync may wait until the next `poll_interval`. Call `/full-sync` to fetch the latest configured branch and immediately redeploy all tracked files, even if Git reports no new commit. This is useful when the Agent or an operator needs the Home Assistant-side copy refreshed right away; it updates repository files, not the Git Update app's own software version.
+
+```bash
+curl -X POST http://<home-assistant-host>:7999/full-sync \
+  -H "Content-Type: application/json" \
+  -d '{"reason":"agent-base-update"}'
+```
+
+The refresh still validates Home Assistant configuration and emits the configured change event. It leaves files that are not in the repository untouched. For a normal fetch that only deploys files changed since the previous commit, use `POST /sync` instead.
 
 ### What it Does
 - Copies/updates all files from the repo to the config directory
@@ -124,5 +138,6 @@ The full-sync operation fetches the configured Git ref, then ensures that every 
 ## Release Process
 1. Update `CHANGELOG.md` with highlights.
 2. Bump `version` in `config.json`.
-3. Tag the release in Git (`git tag v0.1.0`).
-4. Build multi-arch images using the Home Assistant add-on builder or GitHub Actions.
+3. Publish and test a beta release first (for example, `v1.0.0-beta`).
+4. After the beta is tested and approved, tag and publish the stable release (for example, `v1.0.0`).
+5. Build multi-arch images using the Home Assistant app builder or GitHub Actions.

@@ -1,6 +1,6 @@
-# Git-Update Home Assistant Add-on
+# Git Update Home Assistant App
 
-Git-Update is a Home Assistant add-on that keeps a local working copy of any Git repository synchronized and notifies Home Assistant whenever files change. The add-on exposes a lightweight HTTP API, emits Home Assistant events by default, and can optionally publish MQTT messages for additional automations.
+Git Update is a Home Assistant app (formerly called an add-on) that keeps a local working copy of any Git repository synchronized and notifies Home Assistant whenever files change. The app exposes a lightweight HTTP API, emits Home Assistant events by default, and can optionally publish MQTT messages for additional automations.
 
 > This project (code and documentation) was generated with AI assistance using GitHub Copilot powered by GPT-5.1-Codex.
 
@@ -14,17 +14,19 @@ Git-Update is a Home Assistant add-on that keeps a local working copy of any Git
 - File deployment into Home Assistant with YAML validation safeguards
 
 ## Repository Layout
-- `repository.json` – metadata describing this add-on repository for Home Assistant
-- `git-update/` – the add-on itself (Dockerfile, config, docs, root filesystem)
+- `repository.json` – metadata describing this app repository for Home Assistant
+- `git-update/` – the app itself (Dockerfile, config, docs, root filesystem)
   - `config.json` – options schema and default values exposed to Home Assistant
   - `Dockerfile` – multi-architecture container build definition
-  - `rootfs/` – files copied into the add-on container (service scripts + Python app)
+  - `rootfs/` – files copied into the app container (service scripts + Python app)
 
 ## Quick Start
-1. Add this Git repository URL to **Settings → Add-ons → Add-on Store → Repositories** in Home Assistant.
-2. Install **Git Update** from the store.
-3. Configure required options (at minimum `repo_url`).
-4. Start the add-on; monitor logs for sync status and triggered events.
+1. In Home Assistant, open **Settings → Apps → App store → ⋮ → Repositories** and add this Git repository URL.
+2. Install **Git Update** from the App store.
+3. Configure the required options (at minimum `repo_url`).
+4. Start the app and monitor its logs for sync status and triggered events.
+
+The built-in [Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace/) is for community integrations, dashboard content, themes, and templates; it does not install apps such as Git Update. On older Home Assistant versions, the Apps and App store screens may still be labeled Add-ons and Add-on Store.
 
 ## Configuration Summary
 | Option | Description | Default |
